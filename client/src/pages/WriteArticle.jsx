@@ -34,7 +34,7 @@ function WriteArticle() {
       // })
 
       const {data} = await axios.post(
-        'http://localhost:3000/api/ai/generate-article',
+        '/api/ai/generate-article',
         {
           prompt,
           length: selectedLength.length
