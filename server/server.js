@@ -14,9 +14,9 @@ app.use(cors())
 app.use(express.json())
 app.use(clerkMiddleware())
 
-app.get('/', (req, res)=>res.send('Server is Live!'))
+// app.get('/', (req, res)=>res.send('Server is Live!'))
 
-app.use(requireAuth())
+app.get('/', (req, res) => res.send('SERVER UPDATED 123'));
 
 app.use('/api/ai', aiRouter)
 app.use('/api/user', userRouter)

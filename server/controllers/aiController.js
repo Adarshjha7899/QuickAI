@@ -23,7 +23,7 @@ export const generateArticle = async (req, res) => {
     }
 
     const response = await AI.chat.completions.create({
-        model: "gemini-2.0-flash",
+        model: "gemini-3.8-flash",
         messages: [{
                 role: "user",
                 content: prompt,
@@ -48,9 +48,17 @@ export const generateArticle = async (req, res) => {
     res.json({ success: true, content})
 
   } catch (error) {
-      console.log(error.message)
-      res.json({success: false, message: error.message})
-  }
+      console.log("🔥 AI ERROR");
+      console.log("message:", error.message);
+      console.log("status:", error.status);
+      console.log("code:", error.code);
+      console.log("response:", error.response?.data);
+
+      res.json({
+        success: false,
+        message: error.message
+      });
+    }
 }
 
 export const generateBlogTitle = async (req, res) => {
@@ -61,33 +69,50 @@ export const generateBlogTitle = async (req, res) => {
     let free_usage = req.free_usage;
 
     if(plan !== 'premium' && free_usage >= 10){
-      return res.json({ success: false, message: "Limit reached. Upgrade to continue."})
+      return res.json({
+        success: false,
+        message: "Limit reached. Upgrade to continue."
+      })
     }
 
     const response = await AI.chat.completions.create({
-        model: "gemini-2.0-flash",
-        messages: [{ role: "user", content: prompt } ],
-        temperature: 0.7,
-        max_tokens: 100,
+      model: "gemini-3.8-flash",
+      messages: [
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      temperature: 0.7,
+      max_tokens: 100,
     });
 
-    const content = response.choices[0].message.content
+    const content = response.choices[0].message.content;
 
-    await sql`INSERT INTO creations (user_id, prompt, content, type) VALUES (${userId}, ${prompt}, ${content}, 'blog-title')`;
+    await sql`
+      INSERT INTO creations (user_id, prompt, content, type)
+      VALUES (${userId}, ${prompt}, ${content}, 'blog-title')
+    `;
 
     if(plan !== 'premium'){
       await clerkClient.users.updateUserMetadata(userId, {
-        privateMetadata:{
+        privateMetadata: {
           free_usage: free_usage + 1
         }
       })
     }
 
-    res.json({ success: true, content})
+    res.json({
+      success: true,
+      content
+    })
 
   } catch (error) {
-      console.log(error.message)
-      res.json({success: false, message: error.message})
+    console.log(error.message)
+    res.json({
+      success: false,
+      message: error.message
+    })
   }
 }
 
@@ -189,8 +214,11 @@ export const resumeReview = async (req, res) => {
       return res.json({ success: false, message: "This feature is only available for premium subsscriptions "})
     }
 
-    if(resume.size > 5 * 1024 * 1024) {
-      return res.json({success: false, message: "This feature is only available for premium subscriptions"})
+    if (resume.size > 5 * 1024 * 1024) {
+      return res.json({
+        success: false,
+        message: "Resume size should be less than 5MB"
+      });
     }
 
     const dataBuffer = fs.readFileSync(resume.path)
@@ -199,10 +227,10 @@ export const resumeReview = async (req, res) => {
     const prompt = `Review the following resume and provide constructive feedback on its strengths, weaknesses, and area for improvement. Resume Content:\n\n${pdfData.text}`
 
     const response = await AI.chat.completions.create({
-        model: "gemini-2.0-flash",
+        model: "gemini-3.8-flash",
         messages: [{ role: "user", content: prompt } ],
         temperature: 0.7,
-        max_tokens: 100,
+        max_tokens: 1000,
     });
 
     const content = response.choices[0].message.content
